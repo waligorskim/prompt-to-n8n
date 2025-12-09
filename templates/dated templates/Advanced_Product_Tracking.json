@@ -1,0 +1,764 @@
+{
+  "name": "Advanced Product Tracking",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        20,
+        -460
+      ],
+      "id": "52618ed1-8c69-4854-bf8f-74ced374d237",
+      "name": "Wait",
+      "webhookId": "7d012925-f08e-439f-93e6-9541dbbaefd7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/map",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $('place link here').first().json.productsPageLink }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -600,
+        -460
+      ],
+      "id": "943d5dfd-147f-462f-a9d0-b0c2d223447e",
+      "name": "fetch all products url",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eVrpPCul5qKiGHtW",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.messages) }}",
+        "options": {
+          "systemMessage": "You are a mail assistant. You receive updates from my competitor and send me an email objectively telling me what has changed from the competitor.\n\nYou have a gmail tool which you should use to send the email. It accepts two variables: email_subject and email_message."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        120,
+        -180
+      ],
+      "id": "32c876e7-f670-4cc7-b656-f0aa67ce19e8",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        -20
+      ],
+      "id": "0346e220-d9c2-4038-944d-5784738ba759",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "0F9GCI2VExB6CXf5",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "={{ $fromAI('email_subject') }}",
+        "emailType": "text",
+        "message": "={{ $fromAI('email_message') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        -20
+      ],
+      "id": "f5561a65-a024-4a43-89aa-d0ee41bec41a",
+      "name": "Gmail",
+      "webhookId": "d108408f-0bad-4537-b509-931d2567c160",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VUE0m65bmo180msC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "711c2945-d26e-4869-bdc7-05f3a0202055",
+              "name": "product_name",
+              "value": "string",
+              "type": "string"
+            },
+            {
+              "id": "0fdb1089-642b-45ae-8aa2-0d5ab47a3a1d",
+              "name": "description",
+              "value": "string",
+              "type": "string"
+            },
+            {
+              "id": "88e1ec5a-2516-49dd-b28a-a4de04d633ee",
+              "name": "price",
+              "value": "number",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1040,
+        -460
+      ],
+      "id": "a7802029-8dd3-4548-b61d-b715e0a6dcfb",
+      "name": "edit THIS"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n\nconst schema = {};\n\nObject.keys(inputData).forEach(key => {\n  const type = key === \"price\" ? \"number\" : \"string\";\n  schema[key] = { type };\n});\n\nconst promptFields = Object.keys(inputData).map(key => key.replace(/_/g, ' '));\nconst prompt = `Fetch these from the product: ${promptFields.join(', ')}`;\n\nreturn {\n  schema,\n  prompt\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -820,
+        -460
+      ],
+      "id": "84363700-ccfb-491d-abde-924d491025b9",
+      "name": "schema builder"
+    },
+    {
+      "parameters": {
+        "jsCode": "const foundLinks = $input.first().json.links;\n\nconst mainLink = $(\"place link here\").first().json.productsPageLink;\n\nconst filteredLinks = foundLinks.filter(link => link !== mainLink)\n\nreturn {filteredLinks};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        -460
+      ],
+      "id": "63e11dc2-8879-4333-aa36-0cc9f8fc56d5",
+      "name": "remove default link"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1220,
+        -460
+      ],
+      "id": "fa5a08d9-27e7-4de2-bec8-34c45894ea3b",
+      "name": "place link here"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.firecrawl.dev/v1/batch/scrape/{{ $('start scraping').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        -460
+      ],
+      "id": "4ca82100-d87d-4b5a-9416-77c1babd143d",
+      "name": "fetch result",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eVrpPCul5qKiGHtW",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/batch/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": \n    {{ JSON.stringify($json.filteredLinks) }},\n  \"formats\": [\"extract\"],\n  \"extract\": {\n    \"prompt\": {{ JSON.stringify($('schema builder').first().json.prompt) }},\n    \"schema\": {\n      \"type\": \"object\",\n      \"properties\": {\n          \"items\": {\n            \"type\": \"object\",\n            \"properties\": {{ JSON.stringify($('schema builder').first().json.schema) }},\n            \"required\": [\"product_name\", \"id\", \"price\"]\n          }\n      },\n      \"required\": [\"products\"]\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        -460
+      ],
+      "id": "7ea8a6fb-367c-4722-a4c5-c8bb2cb21ff7",
+      "name": "start scraping",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eVrpPCul5qKiGHtW",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "150447e2-7e49-4997-9911-dd957a2ee9fa",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        -460
+      ],
+      "id": "bde62aa2-41e8-4c91-8780-e7efd694ad70",
+      "name": "result gathered?"
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        -240
+      ],
+      "id": "40f51e8a-3e2c-4d13-b6b5-420041465a49",
+      "name": "wait more",
+      "webhookId": "7d012925-f08e-439f-93e6-9541dbbaefd7"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.firecrawl.dev/v1/batch/scrape/{{ $('start scraping').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        -160
+      ],
+      "id": "a96b7f8b-8ac8-48ee-9173-b46c6586df9d",
+      "name": "fetch results again",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eVrpPCul5qKiGHtW",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -480
+      ],
+      "id": "776097c6-6b22-49c7-9b4a-20c203b87b13",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "150447e2-7e49-4997-9911-dd957a2ee9fa",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "completed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        -60
+      ],
+      "id": "569476d6-8ff0-4492-9d51-93539a647121",
+      "name": "result gathered?1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const recentlyFetchedData = $('Split Out').all();\nconst inDatabase = $('fetch sheet data').all().map(item => item.json);\n\nlet messages = '';\n\nrecentlyFetchedData.forEach(fetchedItem => {\n    const matchedItem = inDatabase.find(dbItem => dbItem.product_name === fetchedItem.json.extract.items.product_name);\n\n    if (!matchedItem) {\n        messages += `Product (${fetchedItem.json.extract.items.product_name}), price updated! From N/A to $${fetchedItem.json.extract.items.price}.\\n`;\n    } else {\n        if (fetchedItem.json.extract.items.price.toString() != matchedItem.price) {\n            messages += `Product (${fetchedItem.json.extract.items.product_name}), price updated! From $${matchedItem.price} to $${fetchedItem.json.extract.items.price}.\\n`;\n        }\n    }\n});\n\ninDatabase.forEach(dbItem => {\n    const stillExists = recentlyFetchedData.find(fetchedItem => fetchedItem.json.extract.items.product_name === dbItem.product_name);\n\n    if (!stillExists) {\n        messages += `Product (${dbItem.product_name}) deleted!\\n`;\n    }\n});\n\nreturn {\n    json: {\n        messages\n    }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        -160
+      ],
+      "id": "0182a05d-a778-47e9-afab-3429cac1806e",
+      "name": "create string"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY",
+          "mode": "list",
+          "cachedResultName": "Competitor",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "product_name": "={{ $('Split Out').item.json.extract.items.product_name }}",
+            "price": "={{ $('Split Out').item.json.extract.items.price }}",
+            "descritpion": "={{ $('Split Out').item.json.extract.items.description }}",
+            "updatedAt": "={{ $now.format(\"LL/dd/yyyy H:mm:ss\") }}"
+          },
+          "matchingColumns": [
+            "product_name"
+          ],
+          "schema": [
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "descritpion",
+              "displayName": "descritpion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "updatedAt",
+              "displayName": "updatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -560,
+        -160
+      ],
+      "id": "b19f60d8-7a0b-4b04-8972-ef0529b2d146",
+      "name": "update sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3au0rUsZErkG0zc2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY",
+          "mode": "list",
+          "cachedResultName": "Competitor",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14ofngZk2SYdYmRpVzq1Rf_0wmLLw1gCkWuUA7XVdUcY/edit#gid=0"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "FORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          },
+          "returnFirstMatch": false
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -820,
+        -160
+      ],
+      "id": "6e95099b-7b70-4835-a1aa-0a10abfeae61",
+      "name": "fetch sheet data",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3au0rUsZErkG0zc2",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3fabd8e-b5fd-46ea-a0b6-5014a6b1ee82",
+              "leftValue": "={{ $json.messages }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -100,
+        -160
+      ],
+      "id": "6234ba3c-085f-4a75-b91d-e480bf0b1e8a",
+      "name": "if updated"
+    }
+  ],
+  "pinData": {
+    "place link here": [
+      {
+        "json": {
+          "productsPageLink": "https://buildaiinpublic.com/shop"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "fetch result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fetch all products url": {
+      "main": [
+        [
+          {
+            "node": "remove default link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "edit THIS": {
+      "main": [
+        [
+          {
+            "node": "schema builder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "schema builder": {
+      "main": [
+        [
+          {
+            "node": "fetch all products url",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "remove default link": {
+      "main": [
+        [
+          {
+            "node": "start scraping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "place link here": {
+      "main": [
+        [
+          {
+            "node": "edit THIS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fetch result": {
+      "main": [
+        [
+          {
+            "node": "result gathered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "start scraping": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "result gathered?": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "wait more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "wait more": {
+      "main": [
+        [
+          {
+            "node": "fetch results again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fetch results again": {
+      "main": [
+        [
+          {
+            "node": "result gathered?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "fetch sheet data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "result gathered?1": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create string": {
+      "main": [
+        [
+          {
+            "node": "if updated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update sheets": {
+      "main": [
+        [
+          {
+            "node": "create string",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fetch sheet data": {
+      "main": [
+        [
+          {
+            "node": "update sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if updated": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "34d30403-5c42-4ee4-bf1e-1eaad91fdb14",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edc0464b1050024ebda3e16fceea795e4fdf67b1f61187c4f2f3a72397278df0"
+  },
+  "id": "3nC41cwUFnBmCIgb",
+  "tags": []
+}
