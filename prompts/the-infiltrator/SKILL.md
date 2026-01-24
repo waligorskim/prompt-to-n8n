@@ -41,6 +41,14 @@ Compare the Target vs. Swipe-Pads.
 *   *Target:* "Has analog triggers." -> *Us:* "We have digital triggers for instant response."
 *   *Target:* "Requires app subscription." -> *Us:* "We are 100% free forever."
 
+### Protocol 7: Digital Surveillance (App Recon)
+Hardware is only half the battle. If the app sucks, the product fails.
+*   **Source:** Check `COMPETITOR_INTEL.csv` for "Companion App Link".
+*   **Search:** If missing, query `"[Product Name] companion app google play"`.
+*   **Analysis:** unique focus on "Recent Reviews" (Sort by Newest).
+    *   *Ignore:* "5 stars, great app."
+    *   *Capture:* "Crashes on startup," "Requires Login," "Firmware update bricked controller."
+
 ## Output Format (JSON)
 
 ```json
@@ -58,6 +66,12 @@ Compare the Target vs. Swipe-Pads.
       "price": "$79.99 (Live)",
       "connection": "Wired USB-C",
       "features": ["Passthrough", "App Hub"]
+    },
+    "softwareIntel": {
+      "appName": "Backbone App",
+      "rating": "4.2/5",
+      "painPoints": ["Subscription Paywall ($39/yr)", "Launcher is bloatware"],
+      "link": "https://play.google.com/store/apps/details?id=com.playbackbone"
     },
     "intel": {
       "weakness": "Requires $39/yr subscription for full app use.",
